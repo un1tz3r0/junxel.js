@@ -2,33 +2,33 @@
 
 This is the contract between the art and the engine. If art follows these rules, the engine loads it with no code changes. Section numbers (§) refer to [SPEC.md](SPEC.md).
 
-Values marked *default* can be changed in the game manifest.
+Values marked _default_ can be changed in the game manifest.
 
 ---
 
 ## 1. Resolution and scale
 
-| Setting | Default |
-|---|---|
+| Setting                          | Default                                                                |
+| -------------------------------- | ---------------------------------------------------------------------- |
 | Game resolution (low-res target) | **384 × 216** pixels (16:9). Scales ×5 to 1920×1080, ×10 to 3840×2160. |
-| Tile size | **16 × 16** pixels |
-| Hero size | about 16 × 24 pixels (fits through a 2-tile-high gap) |
-| World units | 1 unit = 1 game pixel |
+| Tile size                        | **16 × 16** pixels                                                     |
+| Hero size                        | about 16 × 24 pixels (fits through a 2-tile-high gap)                  |
+| World units                      | 1 unit = 1 game pixel                                                  |
 
 Draw everything at 1× size. The engine scales it up. Do not export art at 2× or larger.
 
 ## 2. File formats
 
-| Kind | Format | Tool |
-|---|---|---|
-| Sprites and animations | PNG sheet + JSON, **Aseprite "Array" export** | Aseprite (or anything that writes the same JSON) |
-| Tilesets | PNG + `.tsj` (Tiled JSON tileset) | Tiled |
-| Levels | `.tmj` (Tiled JSON map) | Tiled 1.10 or newer |
-| Parallax layers | PNG | any |
-| Glow (emissive) masks | PNG, same size as the image it belongs to, name ends in `_emissive.png` | any |
-| Palettes | PNG strip, 1 pixel per colour | any |
-| Fonts | BMFont (`.fnt` + PNG) or a grid font image + JSON | any |
-| Sound | `.ogg` (with `.m4a` copy for Safari) | any |
+| Kind                   | Format                                                                  | Tool                                             |
+| ---------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| Sprites and animations | PNG sheet + JSON, **Aseprite "Array" export**                           | Aseprite (or anything that writes the same JSON) |
+| Tilesets               | PNG + `.tsj` (Tiled JSON tileset)                                       | Tiled                                            |
+| Levels                 | `.tmj` (Tiled JSON map)                                                 | Tiled 1.10 or newer                              |
+| Parallax layers        | PNG                                                                     | any                                              |
+| Glow (emissive) masks  | PNG, same size as the image it belongs to, name ends in `_emissive.png` | any                                              |
+| Palettes               | PNG strip, 1 pixel per colour                                           | any                                              |
+| Fonts                  | BMFont (`.fnt` + PNG) or a grid font image + JSON                       | any                                              |
+| Sound                  | `.ogg` (with `.m4a` copy for Safari)                                    | any                                              |
 
 PNG files must be 8-bit RGBA or indexed with transparency. No colour profile needed. Transparent pixels must be fully transparent (alpha 0); avoid half-transparent edges on sprites.
 
@@ -49,14 +49,14 @@ PNG files must be 8-bit RGBA or indexed with transparency. No colour profile nee
 - **Collision shapes:** open the tileset in Tiled, pick a tile, and draw its shape in the **Tile Collision Editor**. Use **polygons** for irregular shapes (slopes, rocks, roots, broken edges). The shape may be concave and may go outside the tile slightly (up to half a tile) for overhangs.
 - Tile properties (in Tiled, custom properties on the tile or on the shape):
 
-| Property | Type | Meaning |
-|---|---|---|
-| `solid` | bool | Whole tile is solid when there is no shape |
-| `material` | string | Material id (§14): `soil`, `rock`, `wood`, `foliage`, `glass`, `steel`, `concrete`, ... |
-| `oneWay` | bool | Solid only from above |
-| `climbable` | bool | Ladder or vine wall |
-| `hazard` | string | Damage type, for example `spikes`, `acid` |
-| `emissive` | bool | Use the tileset's `_emissive.png` for this tile |
+| Property    | Type   | Meaning                                                                                 |
+| ----------- | ------ | --------------------------------------------------------------------------------------- |
+| `solid`     | bool   | Whole tile is solid when there is no shape                                              |
+| `material`  | string | Material id (§14): `soil`, `rock`, `wood`, `foliage`, `glass`, `steel`, `concrete`, ... |
+| `oneWay`    | bool   | Solid only from above                                                                   |
+| `climbable` | bool   | Ladder or vine wall                                                                     |
+| `hazard`    | string | Damage type, for example `spikes`, `acid`                                               |
+| `emissive`  | bool   | Use the tileset's `_emissive.png` for this tile                                         |
 
 - **Tile animations** made in Tiled's animation editor are played by the engine.
 - Make tiles that meet seamlessly at edges. The level compiler joins collision shapes, so seams in the art do not matter for physics.
@@ -66,15 +66,15 @@ PNG files must be 8-bit RGBA or indexed with transparency. No colour profile nee
 - Orientation **orthogonal**, tile size 16×16, map format JSON, "infinite" turned off. Large levels are fine; the engine streams them in 32×32-tile chunks.
 - **Layer names and properties:**
 
-| Layer | Kind | Properties |
-|---|---|---|
-| `bg_*` | tile layer | `render: bgTiles`, no collision |
-| `solid` | tile layer | `collide: true`, `render: bgTiles` or `fgTiles` |
-| `fg_*` | tile layer | `render: fgTiles` (drawn in front of the player) |
-| `terrain` | object layer | Free polygons with `material`. They are collision and are drawn filled with `fill` (an image name) |
+| Layer      | Kind         | Properties                                                                                                  |
+| ---------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `bg_*`     | tile layer   | `render: bgTiles`, no collision                                                                             |
+| `solid`    | tile layer   | `collide: true`, `render: bgTiles` or `fgTiles`                                                             |
+| `fg_*`     | tile layer   | `render: fgTiles` (drawn in front of the player)                                                            |
+| `terrain`  | object layer | Free polygons with `material`. They are collision and are drawn filled with `fill` (an image name)          |
 | `entities` | object layer | Spawns. Object **class** = prefab id (for example `enemy.drone`). Custom properties become prefab overrides |
-| `zones` | object layer | Triggers, water, wind/force fields, camera zones, indoor regions, rope anchors, paths |
-| `parallax` | image layers | `scroll` (e.g. `0.2,0.1`), `repeat` (`x`, `y`, `xy`), `autoScroll`, `fog` |
+| `zones`    | object layer | Triggers, water, wind/force fields, camera zones, indoor regions, rope anchors, paths                       |
+| `parallax` | image layers | `scroll` (e.g. `0.2,0.1`), `repeat` (`x`, `y`, `xy`), `autoScroll`, `fog`                                   |
 
 - One object with class `spawn.player` marks the start. Objects with class `checkpoint` are checkpoints.
 
@@ -88,7 +88,7 @@ PNG files must be 8-bit RGBA or indexed with transparency. No colour profile nee
   3. distant canopy silhouette (0.25)
   4. mid jungle with trunks and vines (0.45)
   5. near foliage behind the play area (0.7)
-  6. *play area* (1.0)
+  6. _play area_ (1.0)
   7. foreground leaves and branches in front of the player (1.3), sparse, so they do not hide the action
 - Far layers should use fewer and lighter, bluer colours. The engine's `fog` can add to this, but art that already has depth looks best.
 - The lab uses the same structure: pipes and machines in the back, glass walls with depth behind them.

@@ -2,7 +2,7 @@
 
 A light, fast and easy-to-extend engine and project template for **side-scrolling pixel-art platformers** in the browser.
 
-> **Status: pre-alpha. Only the spec exists.** The repository holds the design documents. No engine code is written yet. See the [roadmap](docs/ROADMAP.md) for what comes next.
+> **Status: pre-alpha.** Milestone M0 (toolchain) is done: the demo page only opens a canvas. Engine work starts with M1. See the [roadmap](docs/ROADMAP.md).
 
 ## What it will be
 
@@ -26,7 +26,9 @@ The engine is developed together with an original demo game, **Verdant Protocol*
 - [docs/ROADMAP.md](docs/ROADMAP.md): the milestones from the first code to v1.0.
 - [docs/ASSETS.md](docs/ASSETS.md): the art contract (formats, sizes, naming) for sprites, tiles and parallax layers.
 
-## Quick start (planned, from milestone M0)
+## Quick start
+
+Needs Node.js 22 or newer. Run `npx playwright install chromium` once before the browser tests.
 
 ```sh
 npm install

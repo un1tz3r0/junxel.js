@@ -75,15 +75,15 @@ junxel.js/
 
 ## 3. Core (`core/`)
 
-| Part | Description |
-|---|---|
-| `Vec2`, `AABB`, `Mat2D` | Small classes, plus functions that write to an `out` argument so hot code allocates nothing (`add(out, a, b)`). |
-| `Poly` | Convex and concave polygons stored as `Float32Array` vertex lists. Area, winding, centroid, point-in-polygon, convex decomposition (Bayazit), ear-clipping triangulation, boolean union with holes (for level compilation). |
-| `Pool<T>` | Free-list object pool with `acquire()` and `release()`. Debug builds detect double releases. |
-| `EventBus<Events>` | Typed publish/subscribe. `on`, `once`, `off`, `emit`. Listeners can be scoped to an owner and removed together. Events emitted during a tick may be queued and delivered at a fixed pipeline point (`bus.emitDeferred`). |
-| `Rng` | Seeded PRNG (mulberry32 / sfc32). Each subsystem gets its own stream (`rng.fork('particles')`), so adding particles does not change gameplay randomness. |
-| `Config` | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1`). |
-| `log` | Levelled logger with per-module tags. Stripped below `warn` in production builds. |
+| Part                    | Description                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Vec2`, `AABB`, `Mat2D` | Small classes, plus functions that write to an `out` argument so hot code allocates nothing (`add(out, a, b)`).                                                                                                             |
+| `Poly`                  | Convex and concave polygons stored as `Float32Array` vertex lists. Area, winding, centroid, point-in-polygon, convex decomposition (Bayazit), ear-clipping triangulation, boolean union with holes (for level compilation). |
+| `Pool<T>`               | Free-list object pool with `acquire()` and `release()`. Debug builds detect double releases.                                                                                                                                |
+| `EventBus<Events>`      | Typed publish/subscribe. `on`, `once`, `off`, `emit`. Listeners can be scoped to an owner and removed together. Events emitted during a tick may be queued and delivered at a fixed pipeline point (`bus.emitDeferred`).    |
+| `Rng`                   | Seeded PRNG (mulberry32 / sfc32). Each subsystem gets its own stream (`rng.fork('particles')`), so adding particles does not change gameplay randomness.                                                                    |
+| `Config`                | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1`).                                                                                                          |
+| `log`                   | Levelled logger with per-module tags. Stripped below `warn` in production builds.                                                                                                                                           |
 
 ---
 
@@ -98,8 +98,14 @@ The engine uses a **light ECS** (entity–component–system).
 
 ```ts
 export const Transform = defineComponent('Transform', () => ({
-  x: 0, y: 0, rot: 0, sx: 1, sy: 1,
-  px: 0, py: 0, prot: 0,         // previous values, for render interpolation
+  x: 0,
+  y: 0,
+  rot: 0,
+  sx: 1,
+  sy: 1,
+  px: 0,
+  py: 0,
+  prot: 0, // previous values, for render interpolation
 }));
 ```
 
@@ -128,13 +134,15 @@ world.addSystem({
   name: 'demo.vineGrab',
   phase: 'update',
   after: ['engine.characterController'],
-  update(ctx) { /* ... */ },
+  update(ctx) {
+    /* ... */
+  },
 });
 ```
 
 ### Struct-of-arrays stores for hot paths
 
-Particles, bullets and fluid particles are **not** ECS entities. They are kept in typed arrays (`Float32Array` for x, y, vx, vy, life, ...) inside their own systems. This keeps cache-friendly loops and avoids thousands of entity handles. An ECS entity can *own* an emitter or a gun; the emitter owns its particles.
+Particles, bullets and fluid particles are **not** ECS entities. They are kept in typed arrays (`Float32Array` for x, y, vx, vy, life, ...) inside their own systems. This keeps cache-friendly loops and avoids thousands of entity handles. An ECS entity can _own_ an emitter or a gun; the emitter owns its particles.
 
 ### Prefabs
 
@@ -186,21 +194,21 @@ The scheduler runs code later, repeatedly, or as a sequence over time. All tasks
 ```ts
 const s = engine.scheduler;
 
-s.defer(fn);                         // at the end of the current tick
-s.nextTick(fn);                      // at the start of the next tick
-s.delay(0.5, fn);                    // after 0.5 sim-seconds
+s.defer(fn); // at the end of the current tick
+s.nextTick(fn); // at the start of the next tick
+s.delay(0.5, fn); // after 0.5 sim-seconds
 s.delayTicks(30, fn);
-s.every(2, fn, { times: 5, jitter: 0.1 });   // recurring; jitter uses the scheduler's Rng stream
+s.every(2, fn, { times: 5, jitter: 0.1 }); // recurring; jitter uses the scheduler's Rng stream
 s.until(() => door.open, fn, { timeout: 10, onTimeout });
-s.at(1800, fn);                      // at an absolute sim tick
+s.at(1800, fn); // at an absolute sim tick
 
 // coroutines: a generator that yields wait conditions
 s.run(function* (ctx) {
-  yield wait(1);                     // seconds
+  yield wait(1); // seconds
   yield waitTicks(10);
   yield waitUntil(() => player.grounded);
   yield waitEvent(bus, 'checkpoint');
-  yield all(fadeOut(1), moveCamera(2));      // parallel
+  yield all(fadeOut(1), moveCamera(2)); // parallel
   yield race(waitEvent(bus, 'hit'), wait(3));
 });
 ```
@@ -238,13 +246,24 @@ Devices implement an `InputDevice` interface, so plugins can add more (virtual t
 ```json
 {
   "actions": {
-    "move":  { "type": "axis2", "bindings": ["keys:ArrowLeft/ArrowRight/ArrowUp/ArrowDown", "keys:KeyA/KeyD/KeyW/KeyS", "pad:leftStick", "pad:dpad"] },
-    "jump":  { "type": "button", "bindings": ["key:Space", "key:KeyZ", "pad:south"] },
-    "fire":  { "type": "button", "bindings": ["mouse:left", "key:KeyX", "pad:rightTrigger>0.5"] },
-    "aim":   { "type": "axis2", "bindings": ["pointer:worldFromPlayer", "pad:rightStick"] },
+    "move": {
+      "type": "axis2",
+      "bindings": [
+        "keys:ArrowLeft/ArrowRight/ArrowUp/ArrowDown",
+        "keys:KeyA/KeyD/KeyW/KeyS",
+        "pad:leftStick",
+        "pad:dpad"
+      ]
+    },
+    "jump": { "type": "button", "bindings": ["key:Space", "key:KeyZ", "pad:south"] },
+    "fire": { "type": "button", "bindings": ["mouse:left", "key:KeyX", "pad:rightTrigger>0.5"] },
+    "aim": { "type": "axis2", "bindings": ["pointer:worldFromPlayer", "pad:rightStick"] },
     "pause": { "type": "button", "bindings": ["key:Escape", "pad:start"] }
   },
-  "contexts": { "gameplay": ["move", "jump", "fire", "aim", "pause"], "menu": ["move", "jump", "pause"] }
+  "contexts": {
+    "gameplay": ["move", "jump", "fire", "aim", "pause"],
+    "menu": ["move", "jump", "pause"]
+  }
 }
 ```
 
@@ -266,7 +285,7 @@ Game systems do not call the renderer. Each frame, the `preRender` phase builds 
 
 ```ts
 interface Renderer {
-  readonly caps: RendererCaps;     // { postFx, maxParticles, shaders, instancing, ... }
+  readonly caps: RendererCaps; // { postFx, maxParticles, shaders, instancing, ... }
   init(canvas: HTMLCanvasElement, cfg: RenderConfig): Promise<void>;
   resize(screenW: number, screenH: number): void;
   uploadTexture(tex: TextureSource): TextureHandle;
@@ -331,8 +350,17 @@ bgParallax < bgTiles < decorBack < actors < projectiles < particles < fgTiles < 
 - Any number of layers, each defined in the level or the manifest:
 
 ```json
-{ "image": "jungle/far_mountains", "scroll": [0.1, 0.05], "repeat": "x", "offset": [0, -40],
-  "autoScroll": [0, 0], "tint": "#9fc", "fog": 0.4, "layer": "bgParallax", "z": 1 }
+{
+  "image": "jungle/far_mountains",
+  "scroll": [0.1, 0.05],
+  "repeat": "x",
+  "offset": [0, -40],
+  "autoScroll": [0, 0],
+  "tint": "#9fc",
+  "fog": 0.4,
+  "layer": "bgParallax",
+  "z": 1
+}
 ```
 
 - `scroll` is the parallax factor: 0 = fixed to the screen, 1 = moves with the world, > 1 = foreground layer in front of the action.
@@ -355,7 +383,7 @@ bgParallax < bgTiles < decorBack < actors < projectiles < particles < fgTiles < 
   "params": { "speed": "float", "grounded": "bool", "vy": "float", "hurt": "trigger" },
   "states": {
     "idle": { "clip": "hero_idle" },
-    "run":  { "clip": "hero_run", "speedFrom": "speed", "speedScale": 0.02 },
+    "run": { "clip": "hero_run", "speedFrom": "speed", "speedScale": 0.02 },
     "jump": { "clip": "hero_jump" },
     "fall": { "clip": "hero_fall" },
     "hurt": { "clip": "hero_hurt", "exitOnEnd": true }
@@ -369,7 +397,8 @@ bgParallax < bgTiles < decorBack < actors < projectiles < particles < fgTiles < 
 }
 ```
 
-  `when` expressions are compiled once by a tiny safe expression parser (comparisons, `&&`, `||`, `!`, parameter names). It never uses `eval`.
+`when` expressions are compiled once by a tiny safe expression parser (comparisons, `&&`, `||`, `!`, parameter names). It never uses `eval`.
+
 - **Attachment points.** Aseprite slices give per-frame points (hand, muzzle, head), so a gun or a held torch follows the animation.
 - **Effects.** Hit flash (white tint for N ticks), palette swap by lookup texture (WebGL) or pre-baked atlas variants (Canvas), blink while invulnerable, squash and stretch.
 
@@ -459,7 +488,7 @@ The player and most enemies are **not** rigid bodies. Platformer controls must f
 - **Ladders and climbing:** inside `climbable` zones gravity is off and vertical input moves the character.
 - **Ropes and vines:** grab a rope point and become a swinging pendulum. Input pumps the swing. Jump releases with the current momentum.
 - **Water:** buoyancy, drag, swimming controls inside water volumes.
-- All values (speeds, acceleration, gravity, jump height *in pixels*, times in ticks) come from the prefab, so tuning the feel needs no code.
+- All values (speeds, acceleration, gravity, jump height _in pixels_, times in ticks) come from the prefab, so tuning the feel needs no code.
 
 ### Tier 2: rigid bodies
 
@@ -483,9 +512,17 @@ One shared table (`materials/*.json`), used by physics, projectiles, particles, 
 ```json
 {
   "id": "steel",
-  "friction": 0.4, "restitution": 0.1, "density": 7.8,
+  "friction": 0.4,
+  "restitution": 0.1,
+  "density": 7.8,
   "ricochet": { "maxAngle": 35, "chance": 0.8, "energyLoss": 0.3 },
-  "heat": { "capacity": 0.5, "conductivity": 0.2, "cooling": 0.6, "glowAt": 0.4, "glowRamp": "hot_metal" },
+  "heat": {
+    "capacity": 0.5,
+    "conductivity": 0.2,
+    "cooling": 0.6,
+    "glowAt": 0.4,
+    "glowRamp": "hot_metal"
+  },
   "impact": { "particles": "sparks", "decal": "dent", "sound": "ricochet_metal" },
   "footstep": "step_metal"
 }
@@ -596,24 +633,24 @@ Bullet holes, scorch marks and splashes are pooled quads clipped to the surface 
 
 ## 19. Extension points (catalogue)
 
-| Extension point | How | Example |
-|---|---|---|
-| Plugins | `engine.use(plugin)` with hooks `install`, `beforeStart`, `sceneEnter`, `sceneExit`, `dispose` | A plugin that adds a minimap |
-| Components | `defineComponent(name, factory, serializer?)` | `Grappling`, `Inventory` |
-| Systems | `world.addSystem({ phase, order, before, after })` | Custom AI |
-| Prefabs | JSON files, `extends` inheritance | New enemy type |
-| Materials | JSON files | `ice` with low friction |
-| Emitters and affectors | JSON files; `registerAffector(name, fn)` | Magnetic field particles |
-| Map object types | `registerMapObject(class, handler)` | A Tiled object that spawns a cutscene trigger |
-| Renderers | `registerRenderer(name, factory)` | WebGPU backend |
-| Post effects | `registerPostEffect(name, shader, uniforms)` | Night-vision filter |
-| Input devices | `registerInputDevice(device)` | On-screen touch pad |
-| Broadphase | `BroadPhase` interface | AABB tree |
-| Camera behaviours | `registerCameraBehaviour(name, fn)` | Boss-fight framing |
-| Brains (AI) | `registerBrain(name, factory)` | `patrol`, `chase`, `turret` |
-| Scripts | `registerScript(name, coroutineFn)`, referenced from Tiled triggers | Door opening sequence |
-| Asset importers | `registerImporter(ext, fn)` | LDtk maps |
-| Debug panels | `debug.addPanel(name, draw)` | Fluid particle stats |
+| Extension point        | How                                                                                            | Example                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Plugins                | `engine.use(plugin)` with hooks `install`, `beforeStart`, `sceneEnter`, `sceneExit`, `dispose` | A plugin that adds a minimap                  |
+| Components             | `defineComponent(name, factory, serializer?)`                                                  | `Grappling`, `Inventory`                      |
+| Systems                | `world.addSystem({ phase, order, before, after })`                                             | Custom AI                                     |
+| Prefabs                | JSON files, `extends` inheritance                                                              | New enemy type                                |
+| Materials              | JSON files                                                                                     | `ice` with low friction                       |
+| Emitters and affectors | JSON files; `registerAffector(name, fn)`                                                       | Magnetic field particles                      |
+| Map object types       | `registerMapObject(class, handler)`                                                            | A Tiled object that spawns a cutscene trigger |
+| Renderers              | `registerRenderer(name, factory)`                                                              | WebGPU backend                                |
+| Post effects           | `registerPostEffect(name, shader, uniforms)`                                                   | Night-vision filter                           |
+| Input devices          | `registerInputDevice(device)`                                                                  | On-screen touch pad                           |
+| Broadphase             | `BroadPhase` interface                                                                         | AABB tree                                     |
+| Camera behaviours      | `registerCameraBehaviour(name, fn)`                                                            | Boss-fight framing                            |
+| Brains (AI)            | `registerBrain(name, factory)`                                                                 | `patrol`, `chase`, `turret`                   |
+| Scripts                | `registerScript(name, coroutineFn)`, referenced from Tiled triggers                            | Door opening sequence                         |
+| Asset importers        | `registerImporter(ext, fn)`                                                                    | LDtk maps                                     |
+| Debug panels           | `debug.addPanel(name, draw)`                                                                   | Fluid particle stats                          |
 
 ### The game manifest
 
@@ -659,15 +696,15 @@ Turned on with `?debug=1` or the backtick key. Removed from production builds un
 
 ## 21. Performance budgets
 
-| Item | Target (WebGL) | Target (Canvas) |
-|---|---|---|
-| Frame time on an integrated GPU | ≤ 8 ms at 384×216 | ≤ 12 ms |
-| Draw calls for a typical level | < 30 | n/a |
-| Particles | 10,000 | 2,000 |
-| Fluid particles | 1,500 | 400 |
-| Dynamic rigid bodies | 300 | 300 |
-| Bullets in flight | 1,000 | 500 |
-| Allocations in hot loops | 0 per frame | 0 per frame |
+| Item                            | Target (WebGL)    | Target (Canvas) |
+| ------------------------------- | ----------------- | --------------- |
+| Frame time on an integrated GPU | ≤ 8 ms at 384×216 | ≤ 12 ms         |
+| Draw calls for a typical level  | < 30              | n/a             |
+| Particles                       | 10,000            | 2,000           |
+| Fluid particles                 | 1,500             | 400             |
+| Dynamic rigid bodies            | 300               | 300             |
+| Bullets in flight               | 1,000             | 500             |
+| Allocations in hot loops        | 0 per frame       | 0 per frame     |
 
 Perf tests (§22) measure these in headless Chromium and fail if a target is missed by more than an agreed margin.
 
@@ -681,7 +718,7 @@ Perf tests (§22) measure these in headless Chromium and fail if a target is mis
    - "a crate dropped on the slope comes to rest within 300 ticks";
    - "a bullet fired at 20° onto steel ricochets; at 70° it stops";
    - "the same seed and inputs give the same world hash after 3600 ticks" (determinism).
-   Input recordings are made by playing the demo with the recorder on, and are committed next to the tests.
+     Input recordings are made by playing the demo with the recorder on, and are committed next to the tests.
 3. **End-to-end tests (Playwright, Chromium).** Start the built demo with `?renderer=webgl` and `?renderer=canvas`. Check that there are no console errors, that a scripted input sequence works, and compare screenshots of fixed frames (with a seed and a paused clock) against stored images, with a small tolerance.
 4. **Perf tests (Playwright).** Stress scenes (many particles, bodies, bullets) measure frame times against §21.
 5. **CI (GitHub Actions).** Lint, type check, unit and sim tests on every push; e2e and perf tests on pull requests and on `main`.
@@ -694,11 +731,11 @@ An original game used to drive and test the engine. It is inspired by the genre 
 
 **Premise.** A scout crosses an overgrown jungle that has swallowed an old research site, and finds a hidden lab still running underneath.
 
-| Slice | Level | Shows |
-|---|---|---|
-| 1 | Jungle Floor | Polygon terrain, slopes, pits, multi-layer parallax, running and jumping, falling leaves |
-| 2 | Canopy & Ruins | Vines and ropes, ladders, moving platforms, water, hazards, checkpoints, simple enemies, rain |
-| 3 | Lab Perimeter | Rigid-body crates and debris, turrets, bullets that ricochet off steel, lasers, heat glow, smoke |
-| 4 | Secret Lab | Fluids (coolant leaks), force fields, shockwaves, lighting, the escape sequence |
+| Slice | Level          | Shows                                                                                            |
+| ----- | -------------- | ------------------------------------------------------------------------------------------------ |
+| 1     | Jungle Floor   | Polygon terrain, slopes, pits, multi-layer parallax, running and jumping, falling leaves         |
+| 2     | Canopy & Ruins | Vines and ropes, ladders, moving platforms, water, hazards, checkpoints, simple enemies, rain    |
+| 3     | Lab Perimeter  | Rigid-body crates and debris, turrets, bullets that ricochet off steel, lasers, heat glow, smoke |
+| 4     | Secret Lab     | Fluids (coolant leaks), force fields, shockwaves, lighting, the escape sequence                  |
 
 The art is provided by the project owner, following [ASSETS.md](ASSETS.md). Until it exists, the demo uses engine placeholders.

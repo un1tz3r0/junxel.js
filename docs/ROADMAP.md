@@ -14,10 +14,11 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 ---
 
-## M0 — Foundation
+## M0 — Foundation ✅
 
 **Features**
-- Repository, license, spec, roadmap, asset contract. *(Done: this commit.)*
+
+- Repository, license, spec, roadmap, asset contract. _(Done: this commit.)_
 - `package.json` with scripts `dev`, `build`, `preview`, `test`, `test:sim`, `test:e2e`, `lint`, `typecheck`.
 - TypeScript in strict mode, the `junxel` path alias, Vite config, Vitest config, Playwright config (Chromium).
 - ESLint (including the rule that `src/engine` must not import `src/demo`) and Prettier.
@@ -37,6 +38,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M1 — Core and data model
 
 **Features** (§3, §4)
+
 - `Vec2`, `AABB`, `Mat2D`, allocation-free math functions.
 - `Poly`: area, winding, centroid, point-in-polygon, triangulation, convex decomposition, boolean union with holes.
 - `Pool`, typed `EventBus` with owner scoping and deferred emit, seeded `Rng` with forked streams, `Config` with deep merge and URL overrides, `log`.
@@ -58,6 +60,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M2 — Time, main loop and scheduler
 
 **Features** (§5, §6)
+
 - `Clock` interface, `RafClock`, `ManualClock`.
 - Fixed-step loop with accumulator, frame clamp, max ticks per frame, interpolation `alpha`.
 - Time scale, pause, single step. `ctx.tick`, `ctx.dt`, `ctx.time`, `ctx.realTime`.
@@ -79,6 +82,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M3 — Input
 
 **Features** (§7)
+
 - `Keyboard`, `Pointer` (screen, game-pixel and world coordinates) and `Gamepad` devices.
 - Action map from JSON: buttons, 1D and 2D axes, dead zones, chords, contexts.
 - Per-tick `InputSnapshot` with `held`/`pressed`/`released`.
@@ -99,6 +103,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M4 — Rendering foundation
 
 **Features** (§8, §9)
+
 - Draw list and the `Renderer` interface.
 - three.js WebGL backend: orthographic camera, instanced quad batcher, atlases, blend modes, layers, z sorting inside a layer.
 - Canvas 2D fallback backend with the same output (no post effects); automatic fallback when WebGL fails or the context is lost.
@@ -119,9 +124,10 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 ---
 
-## M5 — Polygon world, collision and the character controller — *first playable*
+## M5 — Polygon world, collision and the character controller — _first playable_
 
 **Features** (§12, §13, §14 tier 1)
+
 - Tiled `.tmj`/`.tsj` importer: tile layers, tile polygon collision shapes, object layers, custom properties.
 - Level compiler: placing shapes, union with holes into hollow regions, simplification, seam removal, convex decomposition, edge lists, chunks. Compiled output cached.
 - Rendering of tile layers and free polygon terrain (textured fill on WebGL, pattern fill on Canvas).
@@ -135,15 +141,16 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 **Tests** — unit tests for union with holes on real tilesets, SAT cases, raycasts against concave terrain, no seam catching on a long flat row of tiles. **First sim test:** a recorded run across a test level reaches the end; another recording falls into a pit and respawns.
 
-**Demo** — **the first playable build.** Run and jump across a grey-box version of *Jungle Floor*: irregular slopes, rocks, a cave (hollow region), one-way branches, pits.
+**Demo** — **the first playable build.** Run and jump across a grey-box version of _Jungle Floor_: irregular slopes, rocks, a cave (hollow region), one-way branches, pits.
 
 **Done when** — the controller feels good in a play-test (tuning values written down in the demo prefab), and the sim tests pass on every run.
 
 ---
 
-## M6 — Animation, parallax and the content pipeline — *demo slice 1*
+## M6 — Animation, parallax and the content pipeline — _demo slice 1_
 
 **Features** (§10, §11)
+
 - Aseprite JSON importer: clips from tags, frame durations, frame events, slices as attachment points.
 - Animation state machine from JSON, with the safe expression parser.
 - Hit flash, blink, squash and stretch, palette swap.
@@ -161,9 +168,10 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 ---
 
-## M7 — Platformer gameplay kit — *demo slice 2*
+## M7 — Platformer gameplay kit — _demo slice 2_
 
 **Features** (§14 tier 1 extras, §18)
+
 - Ropes and vines (Verlet chains) with grab, swing, pump and release.
 - Ladders and climbable zones; moving platforms on paths (with carry); crumbling and timed platforms; springs.
 - Water volumes: surface waves, swimming, buoyancy, splash.
@@ -188,6 +196,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M8 — Rigid bodies and joints
 
 **Features** (§14 tier 2)
+
 - Sequential-impulse solver: circle, box, convex polygon and compound shapes; friction and restitution from materials; warm starting; sleeping.
 - Joints: distance, revolute (with limits and motor), weld, prismatic.
 - Continuous collision for fast bodies.
@@ -208,6 +217,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M9 — Particles, weather, smoke and fire
 
 **Features** (§15)
+
 - Full particle store and emitter system: shapes, modes, ranges and curves, sub-emitters.
 - Affectors: gravity, drag, wind, curl-noise turbulence, vortex, attractor, buoyancy, size/colour/alpha over life.
 - Collision with the level (bounce, stick, die).
@@ -225,9 +235,10 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 ---
 
-## M10 — Projectiles and materials — *demo slice 3*
+## M10 — Projectiles and materials — _demo slice 3_
 
 **Features** (§16)
+
 - Bullet store with swept collision, gravity and drag, pierce, max bounces, trails.
 - Material-driven ricochet (angle, chance, energy loss).
 - Beams: continuous raycasts with reflection, glass pass-through, glow rendering.
@@ -248,6 +259,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M11 — Advanced effects
 
 **Features** (§15)
+
 - Position-based fluids with metaball rendering (blob fallback on Canvas), fluid materials (water, acid, coolant, lava), fluid–body interaction.
 - Shockwaves with impulses, occlusion and a screen distortion pass.
 - Force-field zones: directional, radial, vortex, damping.
@@ -267,6 +279,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 ## M12 — Audio, polish and performance
 
 **Features** (§17, §20, §21)
+
 - WebAudio buses, sound definitions, positional audio, music crossfades and stems.
 - Full debug tools: entity inspector, collision and physics views, snapshot and restore.
 - Settings screen: volume, controls, renderer choice, pixel scale, reduced effects, screen shake on/off.
@@ -284,9 +297,10 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 
 ---
 
-## M13 — Data-driven re-skinning and v1.0 — *demo slice 4*
+## M13 — Data-driven re-skinning and v1.0 — _demo slice 4_
 
 **Features** (§19)
+
 - Freeze and document the manifest JSON Schema with validation and clear error messages.
 - Stable plugin API with semantic versioning.
 - Publish the engine as the npm package `junxel`.
