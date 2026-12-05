@@ -1,0 +1,4 @@
+[submodule "vendor/geo"]
+	path = vendor/geo
+	url = https://github.com/un1tz3r0/geo.git
+	branch = main

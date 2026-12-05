@@ -40,7 +40,8 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 **Features** (§3, §4)
 
 - `Vec2`, `AABB`, `Mat2D`, allocation-free math functions.
-- `Poly`: area, winding, centroid, point-in-polygon, triangulation, convex decomposition, boolean union with holes.
+- `Poly`: area, winding, centroid, point-in-polygon, triangulation, convex decomposition.
+- Polygon operations ported from geo (§3) with differential tests against it. The test oracle helpers (`tests/support/geo.ts`) are done.
 - `Pool`, typed `EventBus` with owner scoping and deferred emit, seeded `Rng` with forked streams, `Config` with deep merge and URL overrides, `log`.
 - ECS: entity handles with generations, sparse-set component stores, cached queries, systems with phases and ordering.
 - Prefabs: JSON loading, `extends`, overrides, `world.spawn`.

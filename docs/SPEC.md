@@ -59,9 +59,11 @@ junxel.js/
 │     ├─ manifest.json
 │     ├─ prefabs/  levels/  materials/  scripts/
 │     └─ main.ts
+├─ vendor/geo/                # git submodule: un1tz3r0/geo, reference code + test oracle (dev only)
 ├─ public/assets/             # art and audio (see ASSETS.md)
 ├─ tests/
 │  ├─ unit/                   # Vitest, per engine module
+│  ├─ support/                # test helpers, incl. the geo oracle (tests/support/geo.ts)
 │  ├─ sim/                    # Vitest, headless runs of demo levels
 │  └─ e2e/                    # Playwright, real browser
 └─ docs/
@@ -69,21 +71,49 @@ junxel.js/
 
 - The import alias `junxel` points at `src/engine/index.ts`. Deep imports use `junxel/<module>`.
 - An ESLint rule makes it an error for `src/engine/**` to import from `src/demo/**`.
+- `vendor/geo` is never part of the build. Code under `src/` may not import it (ESLint), and the Vite build fails if anything resolves to it. Only `tests/` and `tools/` may import it, as `@geo/paths`. See §3.
 - Later the engine is published as the npm package `junxel`, and the demo becomes the `create-junxel` starter (M13).
 
 ---
 
 ## 3. Core (`core/`)
 
-| Part                    | Description                                                                                                                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Vec2`, `AABB`, `Mat2D` | Small classes, plus functions that write to an `out` argument so hot code allocates nothing (`add(out, a, b)`).                                                                                                             |
-| `Poly`                  | Convex and concave polygons stored as `Float32Array` vertex lists. Area, winding, centroid, point-in-polygon, convex decomposition (Bayazit), ear-clipping triangulation, boolean union with holes (for level compilation). |
-| `Pool<T>`               | Free-list object pool with `acquire()` and `release()`. Debug builds detect double releases.                                                                                                                                |
-| `EventBus<Events>`      | Typed publish/subscribe. `on`, `once`, `off`, `emit`. Listeners can be scoped to an owner and removed together. Events emitted during a tick may be queued and delivered at a fixed pipeline point (`bus.emitDeferred`).    |
-| `Rng`                   | Seeded PRNG (mulberry32 / sfc32). Each subsystem gets its own stream (`rng.fork('particles')`), so adding particles does not change gameplay randomness.                                                                    |
-| `Config`                | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1`).                                                                                                          |
-| `log`                   | Levelled logger with per-module tags. Stripped below `warn` in production builds.                                                                                                                                           |
+| Part                    | Description                                                                                                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Vec2`, `AABB`, `Mat2D` | Small classes, plus functions that write to an `out` argument so hot code allocates nothing (`add(out, a, b)`).                                                                                                                               |
+| `Poly`                  | Convex and concave polygons stored as `Float32Array` vertex lists, for runtime use. Area, winding, centroid, point-in-polygon, convex decomposition (Bayazit), ear-clipping triangulation, boolean union with holes (ported from geo, below). |
+| `Pool<T>`               | Free-list object pool with `acquire()` and `release()`. Debug builds detect double releases.                                                                                                                                                  |
+| `EventBus<Events>`      | Typed publish/subscribe. `on`, `once`, `off`, `emit`. Listeners can be scoped to an owner and removed together. Events emitted during a tick may be queued and delivered at a fixed pipeline point (`bus.emitDeferred`).                      |
+| `Rng`                   | Seeded PRNG (mulberry32 / sfc32). Each subsystem gets its own stream (`rng.fork('particles')`), so adding particles does not change gameplay randomness.                                                                                      |
+| `Config`                | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1`).                                                                                                                            |
+| `log`                   | Levelled logger with per-module tags. Stripped below `warn` in production builds.                                                                                                                                                             |
+
+### geo: reference implementations, ported and optimized
+
+[geo](https://github.com/un1tz3r0/geo) is an exact, well-tested 2D path library by the same author. It shows how the advanced path operations can be done: line, Bézier and elliptical-arc segments, boolean operations with holes, exact winding, offset and stroke, clean-up, arc-length sampling, nearest point, convex hull, affine transforms, SVG path parsing. It is written for clarity and exactness (immutable `{x, y}` values, allocation on every call), not as a library for junxel to call.
+
+**geo is a development-time dependency only.** It is a git submodule at `vendor/geo`, pinned to one commit. junxel uses it in two ways, and never in the build:
+
+1. **Reference code.** When junxel needs an operation that geo has, we copy geo's code into `src/` as the baseline implementation, then optimize it until it meets the budgets in §21.
+2. **Test oracle.** Tests run the same inputs through geo and through junxel's port and compare the results. geo's `tests/corpus/*.json` files (inputs as SVG path data, expectations as observable results) can be used directly as test cases. Helpers for this are in `tests/support/geo.ts`.
+
+**Rules for a port**
+
+- The file (or the ported function) starts with a provenance header:
+
+  ```ts
+  // Ported from geo: src/core/boolean.js @ 0c04dff (https://github.com/un1tz3r0/geo)
+  // Changes: polygon-only (no curves); Float32Array rings; writes into caller buffers.
+  ```
+
+- Port only what junxel needs. Narrow the input where we can (for example, polygons only when curves never reach that code).
+- Optimize for junxel's data: flat typed arrays, results written into caller-owned buffers, no allocation in per-tick paths, `Float32Array` where the precision is enough.
+- Every port has a differential test against geo, plus geo's corpus cases where they apply. Optimizations must keep these tests passing (with a stated tolerance where float precision changes results).
+- Keep geo's algorithm notes (from its `DESIGN.md`) as comments where they explain a non-obvious step.
+
+**Updating.** The submodule is bumped by hand (`git submodule update --remote vendor/geo`), usually when we are about to port something new. After a bump, compare the provenance headers with geo's history to see if a ported function has fixes worth bringing over. (A script, `npm run geo:changed`, that lists such ports can be added when the first ports exist.)
+
+**Enforcement.** ESLint forbids importing `@geo/paths` or `vendor/geo` anywhere under `src/`. As a second guard, a Vite plugin (`junxel:forbid-geo` in `vite.config.ts`) fails the dev server and the production build if anything resolves to geo. Only Vitest resolves it.
 
 ---
 
@@ -413,16 +443,16 @@ Levels are Tiled maps in JSON format (`.tmj`), with tilesets in `.tsj`.
 - **Tile layers** with any number of layers. The layer property `render` chooses the draw layer. The property `collide: true` makes the layer part of the solid geometry.
 - **Tile collision shapes.** In Tiled's tile collision editor every tile can carry **polygons** (any shape, convex or concave), rectangles and ellipses. Tiles without shapes and with `solid: true` count as full squares. Custom properties on the shape give the `material` (§14) and flags such as `oneWay`, `climbable` or `hazard`.
 - **Object layers** for spawns (prefab by `class`), triggers, camera zones, rope anchors, paths for moving platforms, water volumes, and wind or force-field zones.
-- **Free polygon objects** can add terrain that does not follow the tile grid. Irregular rocks, roots and broken lab walls are drawn as polygons, with a textured fill (WebGL) or a pattern fill (Canvas).
+- **Free polygon objects** (and ellipses, or SVG path data in a `path` property for true curves, flattened at load time) can add terrain that does not follow the tile grid. Irregular rocks, roots and broken lab walls are drawn as polygons, with a textured fill (WebGL) or a pattern fill (Canvas).
 
 ### Level compiler
 
-On load (and cached by content hash), the compiler turns the tiles into collision geometry:
+On load (and cached by content hash), the compiler turns the tiles into collision geometry. Steps 3 and 4 use code ported from geo (§3):
 
 1. For every collidable tile, place its polygons in world space. Flipped and rotated tiles are handled.
 2. Group polygons by material and flags.
 3. **Union** each group into a small number of large polygons **with holes**. A hole in solid mass is a **hollow region**: a cave, a tunnel, the inside of a lab room. Hollow regions can be tagged (`region: "cave_1"`) for triggers, ambient effects, and the "is this point inside open space?" query.
-4. Simplify (merge collinear vertices) and remove internal edges. This prevents the "catching on seams" bug, where a sliding body snags on the edge between two flat tiles.
+4. Clean up (merge collinear vertices, ported from geo's `cleanPath`) and remove internal edges. This prevents the "catching on seams" bug, where a sliding body snags on the edge between two flat tiles.
 5. Split the result into **convex pieces** (for SAT) and also keep an **edge list** with outward normals. The character controller and raycasts use the edges; rigid bodies use the convex pieces.
 6. Put everything into **chunks** (default 32×32 tiles) for the broadphase and for streaming.
 

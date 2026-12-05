@@ -13,11 +13,14 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    "allowJs": true,
+    "checkJs": false,
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
       "junxel": ["./src/engine/index.ts"],
-      "junxel/*": ["./src/engine/*"]
+      "junxel/*": ["./src/engine/*"],
+      "@geo/paths": ["./vendor/geo/src/index.js"]
     }
   },
   "include": ["src", "tests", "*.config.ts"]

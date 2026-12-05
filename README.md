@@ -30,6 +30,16 @@ The engine is developed together with an original demo game, **Verdant Protocol*
 
 Needs Node.js 22 or newer. Run `npx playwright install chromium` once before the browser tests.
 
+The repo includes [geo](https://github.com/un1tz3r0/geo) as a git submodule in `vendor/geo`. It is reference code and a test oracle only, never part of the build, but the tests need it. Clone with submodules, and let git keep them in step on pull and checkout:
+
+```sh
+git clone --recurse-submodules https://github.com/un1tz3r0/junxel.js.git
+cd junxel.js
+git config submodule.recurse true    # once per clone
+```
+
+If you already cloned without submodules, run `git submodule update --init`.
+
 ```sh
 npm install
 npm run dev        # demo on the Vite dev server
