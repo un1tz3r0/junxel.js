@@ -2,7 +2,7 @@
  * junxel.js public API.
  *
  * The engine modules arrive milestone by milestone (see docs/ROADMAP.md). So far: core math
- * (Vec2, AABB, Mat2D, Poly).
+ * (Vec2, AABB, Mat2D, Poly with booleans), Pool, EventBus, Rng, config merging and logging.
  */
 
 export const VERSION = '0.0.0';
