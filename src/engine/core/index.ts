@@ -7,6 +7,7 @@ export { Vec2, type Vec2Like } from './vec2';
 export { AABB, type AABBLike } from './aabb';
 export { Mat2D, type Mat2DLike } from './mat2d';
 export type { PolyLike } from './poly';
+export type { BooleanOp, BooleanOptions, FillRule } from './boolean';
 
 /** Polygon functions: `Poly.area(p)`, `Poly.triangulate(p)`, ... (see poly.ts). */
 export const Poly = PolyFunctions;
