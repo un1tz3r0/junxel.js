@@ -42,7 +42,7 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 - ✅ `Vec2`, `AABB`, `Mat2D`, allocation-free math functions.
 - ✅ `Poly`: area, winding, centroid, point-in-polygon, triangulation, convex decomposition.
 - ✅ Polygon booleans ported from geo (§3): union of many rings, union/intersect/difference/xor, `simplify`, holes. Tested against geo's corpus and against geo itself.
-- `Pool`, typed `EventBus` with owner scoping and deferred emit, seeded `Rng` with forked streams, `Config` with deep merge and URL overrides, `log`.
+- ✅ `Pool`, typed `EventBus` with owner scoping and deferred emit, seeded `Rng` with forked streams, `Config` with deep merge and URL overrides, `log`.
 - ECS: entity handles with generations, sparse-set component stores, cached queries, systems with phases and ordering.
 - Prefabs: JSON loading, `extends`, overrides, `world.spawn`.
 - Asset loader with cache and progress events; importer registry (images and JSON at first).

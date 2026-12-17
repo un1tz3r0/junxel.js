@@ -1,6 +1,6 @@
 /**
- * Seeded random numbers for tests, so failures reproduce. (The engine's own `Rng` arrives in
- * a later piece of M1; tests keep this tiny copy so they do not depend on it.)
+ * Seeded random numbers for tests, so failures reproduce. Tests keep this tiny generator
+ * rather than the engine's `Rng`, so a change to `Rng` cannot change other modules' tests.
  */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
