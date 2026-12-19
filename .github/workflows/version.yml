@@ -1,0 +1,19 @@
+name: Version
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  bump:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-version-bump') }}
+    runs-on: ubuntu-latest
+    steps:
+      # The PR merge commit and its first parent (the base) are all the check needs.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node tools/check-version-bump.mjs HEAD^1
