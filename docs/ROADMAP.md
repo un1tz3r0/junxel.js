@@ -43,8 +43,8 @@ Milestones are done in order, because each one builds on the previous ones. Smal
 - ✅ `Poly`: area, winding, centroid, point-in-polygon, triangulation, convex decomposition.
 - ✅ Polygon booleans ported from geo (§3): union of many rings, union/intersect/difference/xor, `simplify`, holes. Tested against geo's corpus and against geo itself.
 - ✅ `Pool`, typed `EventBus` with owner scoping and deferred emit, seeded `Rng` with forked streams, `Config` with deep merge and URL overrides, `log`.
-- ECS: entity handles with generations, sparse-set component stores, cached queries, systems with phases and ordering.
-- Prefabs: JSON loading, `extends`, overrides, `world.spawn`.
+- ✅ ECS: entity handles with generations, sparse-set component stores, cached queries, systems with phases and ordering.
+- ✅ Prefabs: JSON loading, `extends`, overrides, `world.spawn`. (Loading prefab _files_ comes with the asset loader.)
 - Asset loader with cache and progress events; importer registry (images and JSON at first).
 - Engine object: `createEngine(manifest)`, with plugin host and the registries from §19 created empty.
 

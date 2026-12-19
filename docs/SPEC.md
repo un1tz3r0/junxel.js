@@ -140,8 +140,10 @@ export const Transform = defineComponent('Transform', () => ({
 ```
 
 - Each component type is stored in a **sparse set** (dense array + sparse index). Adding, removing and getting are O(1). Iteration is over a packed array.
-- `world.query(Transform, Velocity).without(Sleeping)` iterates over the smallest store and checks the others. Queries are cached and updated when components are added or removed.
-- Tags are components with no data.
+- `world.query(Transform, Velocity).without(Sleeping)` returns a cached query. It is built on first use from the smallest store, then keeps its own packed list of matching entities, which the world updates when a watched component is added or removed. `query.forEach((e, t, v) => ...)` passes the component values; `for (const e of query)` gives entities.
+- Structural changes (create, destroy, add, remove) apply at once, also inside systems. While a query is being iterated, its membership changes are held until the iteration ends: an entity that stops matching is skipped for the rest of the pass, and one that starts matching is first seen by the next pass.
+- Tags are components with no data (`defineTag('Sleeping')`).
+- `world.events` reports `created` (with the prefab id, if any) and `destroying` (before the entity loses its components, so listeners can still read them).
 
 ### Systems and the pipeline
 
@@ -157,7 +159,7 @@ Once per rendered frame, after the ticks:
 preRender → render → postRender
 ```
 
-Within a phase, systems are sorted by an `order` number and by `before`/`after` constraints. A plugin can insert a system at any point without editing engine code.
+Within a phase, systems are sorted so that every `before`/`after` constraint holds; among systems free to run in either order, the lower `order` (default 0) runs first, then the one added first. Constraints naming a system that is not in the same phase are ignored, so a plugin can refer to an optional system; a cycle is an error when the system is added. A plugin can insert a system at any point without editing engine code.
 
 ```ts
 world.addSystem({
@@ -191,7 +193,9 @@ A prefab is a JSON bundle of components. It can extend another prefab, and the c
 }
 ```
 
-`world.spawn('enemy.drone', { x, y, ...overrides })`. Tiled object layers spawn prefabs by the object's `type` or `class` field, and the object's custom properties become overrides.
+In a prefab's `components`, `null` removes a component the parent has, and `true` adds a tag or a component with its default values. Component names are looked up when an entity is spawned, so prefabs can be loaded before the plugins that define their components. A component with a serializer receives prefab data through `deserialize`, so prefab data and save data use the same format.
+
+`world.prefabs.load(json, source)` takes one definition or an array and reports shape errors with the source name; `world.spawn('enemy.drone', { Transform: { x, y }, Health: { max: 5 } })` merges overrides, keyed by component name, over the resolved prefab. Tiled object layers spawn prefabs by the object's `type` or `class` field, and the object's position and custom properties become overrides.
 
 ### Serialization
 
