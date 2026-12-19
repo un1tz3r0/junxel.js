@@ -78,6 +78,7 @@ describe('Poly basics', () => {
     );
     expect(Poly.isConvex(star)).toBe(false);
     expect(Poly.isConvex(Poly.create([0, 0, 1, 0, 2, 0, 2, 2]))).toBe(true); // collinear vertex
+    expect(Poly.isConvex([0, 0, 0, 0, 2, 0, 2, 2, 0, 2])).toBe(true); // repeated vertex
   });
 
   it('recognizes simple polygons', () => {

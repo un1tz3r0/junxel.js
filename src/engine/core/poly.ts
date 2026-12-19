@@ -212,31 +212,38 @@ export function transform<T extends { [i: number]: number; length: number }>(
 
 /**
  * True for a convex polygon of either orientation: every turn goes the same way and the
- * boundary goes around once. Collinear vertices are allowed; a polygon with zero area is not
- * convex.
+ * boundary goes around once. Collinear and repeated vertices are allowed; a polygon with
+ * zero area is not convex.
  */
 export function isConvex(p: PolyLike): boolean {
   const n = p.length >> 1;
   if (n < 3) return false;
+  const edge = (i: number): [number, number] => {
+    const j = (i + 1) % n;
+    return [p[2 * j]! - p[2 * i]!, p[2 * j + 1]! - p[2 * i + 1]!];
+  };
+  // Turns are measured between consecutive edges of nonzero length, starting from the last.
+  let ux = 0;
+  let uy = 0;
+  for (let i = n - 1; i >= 0 && ux === 0 && uy === 0; i--) [ux, uy] = edge(i);
+  if (ux === 0 && uy === 0) return false;
   let sign = 0;
   let turning = 0;
   for (let i = 0; i < n; i++) {
-    const ia = 2 * ((i + n - 1) % n);
-    const ib = 2 * i;
-    const ic = 2 * ((i + 1) % n);
-    const ux = p[ib]! - p[ia]!;
-    const uy = p[ib + 1]! - p[ia + 1]!;
-    const vx = p[ic]! - p[ib]!;
-    const vy = p[ic + 1]! - p[ib + 1]!;
+    const [vx, vy] = edge(i);
+    if (vx === 0 && vy === 0) continue;
     const cr = ux * vy - uy * vx;
+    const dot = ux * vx + uy * vy;
     if (cr !== 0) {
       const s = cr > 0 ? 1 : -1;
       if (sign === 0) sign = s;
       else if (s !== sign) return false;
-    } else if (ux * vx + uy * vy < 0) {
+    } else if (dot < 0) {
       return false; // the boundary doubles back on itself
     }
-    turning += Math.atan2(cr, ux * vx + uy * vy);
+    turning += Math.atan2(cr, dot);
+    ux = vx;
+    uy = vy;
   }
   // A star polygon also turns one way only, but goes around more than once.
   return sign !== 0 && Math.abs(Math.abs(turning) - 2 * Math.PI) < 1e-6;
@@ -313,6 +320,51 @@ export function segmentsTouch(
     (d3 === 0 && onSegment(ax, ay, bx, by, cx, cy)) ||
     (d4 === 0 && onSegment(ax, ay, bx, by, dx, dy))
   );
+}
+
+/**
+ * Split a ring of vertex indices into p at the vertices it revisits, where it touches
+ * itself (tiles meeting only at a corner). Ear clipping and Bayazit both take the two
+ * copies of such a vertex for neighbours of everything around them, and fill the gap
+ * between the lobes; each lobe on its own is simple. A split is made only when both sides
+ * keep the ring's orientation; loops with no area (spikes, repeated vertices) are dropped.
+ */
+export function pinchLoops(p: PolyLike, ring: number[], out: number[][] = []): number[][] {
+  const sign = Math.sign(loopArea(p, ring));
+  const seen = new Map<string, number>();
+  for (let j = 0; j < ring.length; j++) {
+    const key = `${p[2 * ring[j]!]},${p[2 * ring[j]! + 1]}`;
+    const i = seen.get(key);
+    seen.set(key, j);
+    if (i === undefined) continue;
+    const inner = ring.slice(i, j);
+    const outer = ring.slice(0, i).concat(ring.slice(j));
+    const si = Math.sign(loopArea(p, inner));
+    const so = Math.sign(loopArea(p, outer));
+    if (si === 0 && so === sign) return pinchLoops(p, outer, out);
+    if (si === sign && so === 0) return pinchLoops(p, inner, out);
+    if (si === sign && so === sign) {
+      pinchLoops(p, inner, out);
+      return pinchLoops(p, outer, out);
+    }
+  }
+  out.push(ring);
+  return out;
+}
+
+/** Signed area of the ring through vertices `ring` of p (same sign as `signedArea`). */
+function loopArea(p: PolyLike, ring: number[]): number {
+  const n = ring.length;
+  if (n < 3) return 0;
+  const ox = p[2 * ring[0]!]!;
+  const oy = p[2 * ring[0]! + 1]!;
+  let sum = 0;
+  for (let k = 1; k + 1 < n; k++) {
+    const b = ring[k]!;
+    const c = ring[k + 1]!;
+    sum += turn(ox, oy, p[2 * b]!, p[2 * b + 1]!, p[2 * c]!, p[2 * c + 1]!);
+  }
+  return sum / 2;
 }
 
 /** For p collinear with ab: is p within the segment's box? */

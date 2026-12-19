@@ -4,7 +4,7 @@
  * O(n²) in the usual case and O(n³) at worst. That is fine for level data and debris
  * shapes, which are triangulated once at load time, not every tick.
  */
-import { type PolyLike, signedArea, turn } from './poly';
+import { type PolyLike, pinchLoops, signedArea, turn } from './poly';
 
 /**
  * Triangulate a simple polygon (no holes, no crossing edges) of either orientation. A ring
@@ -22,16 +22,32 @@ export function triangulate(p: PolyLike, out: number[] = []): number[] {
   const n = p.length >> 1;
   if (n < 3) return out;
 
-  // A doubly linked ring of vertex indices, walked in positive order.
+  // Walk the ring in positive order, one simple loop at a time.
   const flip = signedArea(p) < 0;
+  const ring = Array.from({ length: n }, (_, k) => (flip ? n - 1 - k : k));
   const next = new Int32Array(n);
   const prev = new Int32Array(n);
-  for (let i = 0; i < n; i++) {
-    const after = flip ? (i + n - 1) % n : (i + 1) % n;
-    next[i] = after;
-    prev[after] = i;
+  for (const loop of pinchLoops(p, ring)) {
+    if (loop.length < 3) continue;
+    loop.forEach((v, k) => {
+      const after = loop[(k + 1) % loop.length]!;
+      next[v] = after;
+      prev[after] = v;
+    });
+    clipLoop(p, loop[0]!, loop.length, next, prev, out);
   }
+  return out;
+}
 
+/** Ear-clip the loop through `start` (linked by next/prev, `remaining` long) into `out`. */
+function clipLoop(
+  p: PolyLike,
+  start: number,
+  remaining: number,
+  next: Int32Array,
+  prev: Int32Array,
+  out: number[],
+): void {
   const x = (i: number) => p[2 * i]!;
   const y = (i: number) => p[2 * i + 1]!;
   const turnAt = (b: number) => {
@@ -77,8 +93,7 @@ export function triangulate(p: PolyLike, out: number[] = []): number[] {
     return c;
   };
 
-  let remaining = n;
-  let v = 0;
+  let v = start;
   while (remaining > 3) {
     // Look once around the ring for an ear.
     let found = -1;
@@ -109,5 +124,4 @@ export function triangulate(p: PolyLike, out: number[] = []): number[] {
     remaining--;
   }
   if (turnAt(v) > 0) out.push(prev[v]!, v, next[v]!);
-  return out;
 }

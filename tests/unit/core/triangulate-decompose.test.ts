@@ -8,6 +8,26 @@ const ell = [0, 0, 30, 0, 30, 10, 10, 10, 10, 30, 0, 30];
 const comb = [
   0, 0, 50, 0, 50, 30, 40, 30, 40, 10, 30, 10, 30, 30, 20, 30, 20, 10, 10, 10, 10, 30, 0, 30,
 ];
+// Two squares meeting only at the corner (10, 10), and a chain of three.
+const pinched = [0, 0, 10, 0, 10, 10, 20, 10, 20, 20, 10, 20, 10, 10, 0, 10];
+const pinchedChain = [
+  0, 0, 10, 0, 10, 10, 20, 10, 20, 20, 30, 20, 30, 30, 20, 30, 20, 20, 10, 20, 10, 10, 0, 10,
+];
+// A rotated tile outline whose float32 straight edges are no longer quite straight. Bayazit
+// cuts at one such vertex to a Steiner point that rounds onto the vertex itself.
+const rotatedTiles = [
+  989.5736694335938, -1982.8790283203125, 1000.2999877929688, -2000.699951171875,
+  982.47906494140625, -2011.4263916015625, 993.2054443359375, -2029.247314453125, 1011.0263671875,
+  -2018.5208740234375, 1021.752685546875, -2036.341796875, 1039.5736083984375, -2025.615478515625,
+  1057.39453125, -2014.88916015625, 1075.2154541015625, -2004.1627197265625, 1093.036376953125,
+  -1993.4364013671875, 1082.31005859375, -1975.615478515625, 1100.1309814453125, -1964.88916015625,
+  1089.4046630859375, -1947.0682373046875, 1107.2255859375, -1936.3419189453125, 1096.4991455078125,
+  -1918.52099609375, 1114.320068359375, -1907.7945556640625, 1103.59375, -1889.9736328125,
+  1085.7728271484375, -1900.7000732421875, 1067.951904296875, -1911.4263916015625,
+  1050.1309814453125, -1922.1527099609375, 1032.31005859375, -1932.8790283203125,
+  1014.4891357421875, -1943.60546875, 1025.2154541015625, -1961.4263916015625, 1007.39459228515625,
+  -1972.1527099609375,
+];
 // A square with a vertex in the middle of one edge, and a repeated vertex.
 const collinear = [0, 0, 5, 0, 10, 0, 10, 10, 10, 10, 0, 10];
 
@@ -107,6 +127,19 @@ describe('Poly.triangulate', () => {
     expect(out.length).toBe(6);
   });
 
+  for (const [name, p] of [
+    ['pinched squares', pinched],
+    ['pinched chain', pinchedChain],
+  ] as const) {
+    it(`fills only the lobes of ${name}`, () => {
+      for (const q of [p, Poly.reverse([...p])]) {
+        const tris = trianglesOf(q, Poly.triangulate(q));
+        expect(tris.reduce((s, t) => s + Poly.area(t), 0)).toBeCloseTo(Poly.area(q), 6);
+        expectCoverage(q, tris, 3);
+      }
+    });
+  }
+
   it('terminates on a self-intersecting polygon', () => {
     expect(Poly.triangulate([0, 0, 10, 10, 10, 0, 0, 10]).length % 3).toBe(0);
   });
@@ -177,6 +210,21 @@ describe('Poly.decompose', () => {
     expect(pieces.reduce((s, q) => s + Poly.area(q), 0)).toBeCloseTo(Poly.area(comb), 6);
     expectCoverage(comb, pieces, 2);
   });
+
+  for (const [name, p] of [
+    ['pinched squares', pinched],
+    ['pinched chain', pinchedChain],
+    ['rotated tile outline', rotatedTiles],
+  ] as const) {
+    it(`splits the ${name} into convex pieces without gaps or overlaps`, () => {
+      for (const q of [p, Poly.reverse([...p])]) {
+        const pieces = Poly.decompose(q);
+        for (const r of pieces) expect(Poly.isConvex(r)).toBe(true);
+        expect(pieces.reduce((s, r) => s + Poly.area(r), 0)).toBeCloseTo(Poly.area(q), 2);
+        expectCoverage(q, pieces, 4);
+      }
+    });
+  }
 
   it('drops collinear and repeated vertices', () => {
     const pieces = Poly.decompose(collinear);
