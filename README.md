@@ -48,6 +48,14 @@ npm run test:e2e   # browser tests (Playwright)
 npm run build      # static production build in dist/
 ```
 
+## Versioning
+
+The version lives only in `package.json`; the engine reads it from there (`VERSION` in `junxel`).
+
+- **Minor = milestone.** Work on milestone M_n ships as `0.n.x`. M13 completes as `1.0.0` ([ROADMAP](docs/ROADMAP.md)).
+- **Patch = rebuild.** Every PR that changes what a rebuild or reinstall would produce (`src/`, `public/`, `index.html`, `vite.config.ts`, `package-lock.json`) bumps the patch: `npm version patch --no-git-tag-version`. The first PR of a new milestone uses `minor` instead.
+- CI fails a PR that touches those files without a bump. Run `npm run check:version` to check locally. A PR that changes them without changing behavior (a pure refactor, comments) can carry the `no-version-bump` label.
+
 ## License
 
 [MIT](LICENSE)
