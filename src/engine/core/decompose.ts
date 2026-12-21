@@ -12,7 +12,7 @@
  *
  * It allocates and is meant for load time.
  */
-import { type Poly, type PolyLike, isConvex, signedArea, turn } from './poly';
+import { type Poly, type PolyLike, isConvex, pinchLoops, signedArea, turn } from './poly';
 import { triangulate } from './triangulate';
 
 /** Recursion limit; past it, a piece is triangulated instead (guards against bad input). */
@@ -20,26 +20,25 @@ const MAX_DEPTH = 64;
 
 /**
  * Split a simple polygon (no holes, no crossing edges) of either orientation into convex
- * pieces. A ring that touches itself at a vertex (tiles meeting at a corner) is fine. Each piece has positive orientation (see poly.ts). Collinear and repeated
- * vertices are removed first. A polygon that is already convex comes back as one piece.
+ * pieces. A ring that touches itself at a vertex (tiles meeting at a corner) is fine.
+ * Each piece has positive orientation (see poly.ts). Collinear and repeated vertices are
+ * removed first. A polygon that is already convex comes back as one piece.
  */
 export function decompose(p: PolyLike): Poly[] {
-  const ring = cleanRing(p);
   const out: Poly[] = [];
-  if (ring.length < 6) return out;
-  split(ring, out, 0);
+  const n = p.length >> 1;
+  if (n < 3) return out;
+  const flip = signedArea(p) < 0;
+  const ring = Array.from({ length: n }, (_, k) => (flip ? n - 1 - k : k));
+  for (const loop of pinchLoops(p, ring)) {
+    const pts = cleanRing(loop.flatMap((i) => [p[2 * i]!, p[2 * i + 1]!]));
+    if (pts.length >= 6) split(pts, out, 0);
+  }
   return out;
 }
 
-/** Copy of `p` with positive orientation and no repeated or collinear vertices. */
-function cleanRing(p: PolyLike): number[] {
-  const pts: number[] = [];
-  const n = p.length >> 1;
-  const flip = signedArea(p) < 0;
-  for (let k = 0; k < n; k++) {
-    const i = flip ? n - 1 - k : k;
-    pts.push(p[2 * i]!, p[2 * i + 1]!);
-  }
+/** `pts` with repeated and collinear vertices removed, in place. */
+function cleanRing(pts: number[]): number[] {
   // Remove repeats and collinear vertices until none are left.
   let changed = true;
   while (changed && pts.length >= 6) {
@@ -200,7 +199,7 @@ function split(poly: number[], out: Poly[], depth: number): void {
   }
 
   // No reflex vertex could be cut: the piece is convex (or we give up on it).
-  if (isConvex(poly)) out.push(Float32Array.from(poly));
+  if (isConvex(poly)) emit(poly, out);
   else pushTriangles(poly, out);
 }
 
@@ -208,20 +207,20 @@ function split(poly: number[], out: Poly[], depth: number): void {
 function pushTriangles(poly: number[], out: Poly[]): void {
   const idx = triangulate(poly);
   for (let k = 0; k < idx.length; k += 3) {
-    const a = idx[k]!;
-    const b = idx[k + 1]!;
-    const c = idx[k + 2]!;
-    out.push(
-      Float32Array.of(
-        poly[2 * a]!,
-        poly[2 * a + 1]!,
-        poly[2 * b]!,
-        poly[2 * b + 1]!,
-        poly[2 * c]!,
-        poly[2 * c + 1]!,
-      ),
+    emit(
+      [idx[k]!, idx[k + 1]!, idx[k + 2]!].flatMap((i) => [poly[2 * i]!, poly[2 * i + 1]!]),
+      out,
     );
   }
+}
+
+/**
+ * Push a piece rounded to float32. Rounding can merge a Steiner point into a vertex a hair
+ * away, so the rounded ring is cleaned again; slivers that collapse are dropped.
+ */
+function emit(poly: number[], out: Poly[]): void {
+  const q = cleanRing(poly.map(Math.fround));
+  if (q.length >= 6) out.push(Float32Array.from(q));
 }
 
 /**
