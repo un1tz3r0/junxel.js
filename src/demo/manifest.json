@@ -1,0 +1,6 @@
+{
+  "title": "Verdant Protocol",
+  "resolution": [384, 216],
+  "prefabs": ["prefabs/placeholders.json"],
+  "settings": { "background": "#1f4d3a" }
+}

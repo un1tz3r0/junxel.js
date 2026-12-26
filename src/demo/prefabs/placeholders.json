@@ -1,0 +1,26 @@
+[
+  {
+    "id": "base.placeholder",
+    "components": { "Position": true, "Placeholder": { "outline": "#0d1f17" } }
+  },
+  {
+    "id": "player",
+    "extends": "base.placeholder",
+    "components": { "Placeholder": { "w": 16, "h": 24, "fill": "#f2c14e" } }
+  },
+  {
+    "id": "enemy.drone",
+    "extends": "base.placeholder",
+    "components": { "Placeholder": { "w": 14, "h": 10, "fill": "#d1495b" } }
+  },
+  {
+    "id": "prop.crate",
+    "extends": "base.placeholder",
+    "components": { "Placeholder": { "w": 16, "h": 16, "fill": "#9c6b3f" } }
+  },
+  {
+    "id": "terrain.ground",
+    "extends": "base.placeholder",
+    "components": { "Placeholder": { "w": 384, "h": 32, "fill": "#3b2f2a" } }
+  }
+]
