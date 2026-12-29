@@ -1,6 +1,6 @@
 {
   "name": "junxel",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A light, extensible engine and template for side-scrolling pixel-art platformers.",
   "license": "MIT",
   "private": true,

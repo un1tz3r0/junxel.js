@@ -2,7 +2,7 @@
 
 A light, fast and easy-to-extend engine and project template for **side-scrolling pixel-art platformers** in the browser.
 
-> **Status: pre-alpha.** Milestone M0 (toolchain) is done and M1 (core and data model) is under way: math, polygon booleans, runtime basics and the ECS exist, while the demo page still only opens a canvas. See the [roadmap](docs/ROADMAP.md).
+> **Status: pre-alpha.** Milestones M0 (toolchain) and M1 (core and data model) are done: math, polygon booleans, the ECS, prefabs, the asset loader and the plugin host exist. The demo page loads its manifest and draws placeholder entities; the main loop (M2) is next. See the [roadmap](docs/ROADMAP.md).
 
 ## What it will be
 

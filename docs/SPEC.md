@@ -85,7 +85,7 @@ junxel.js/
 | `Pool<T>`               | Free-list object pool with `acquire()`, `release()`, `prewarm()` and an optional `maxFree` cap. Development builds throw on a double release or on an object from another pool.                                                                                                                                                                                                                                                                               |
 | `EventBus<Events>`      | Typed publish/subscribe. `on`, `once`, `off`, `emit`. Listeners can be scoped to an owner and removed together (`offOwner`). Changes made during delivery apply from the next `emit`. Events emitted during a tick may be queued and delivered at a fixed pipeline point (`emitDeferred`, then `flush`).                                                                                                                                                      |
 | `Rng`                   | Seeded PRNG (sfc32, seeded from a number or a string). Each subsystem gets its own stream (`rng.fork('particles')`); a fork depends only on the parent's seed and the name, so adding particles does not change gameplay randomness. `state()`/`restore()` for saves and replays.                                                                                                                                                                             |
-| `Config`                | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1&render.scale=2`). Query keys must exist in the defaults and are converted to their type; anything else is ignored and reported.                                                                                                                                                                                                               |
+| `Config`                | Typed default settings, deep-merged with the manifest, then with URL query overrides (`?renderer=canvas&debug=1&settings.lives=9`). Query keys must exist in the defaults and are converted to their type; anything else is ignored and reported.                                                                                                                                                                                                             |
 | `log`                   | Levelled logger with per-module tags and pluggable sinks. `debug` and `info` are empty functions in production builds, where the default level is `warn`.                                                                                                                                                                                                                                                                                                     |
 
 ### geo: reference implementations, ported and optimized
@@ -686,6 +686,38 @@ Bullet holes, scorch marks and splashes are pooled quads clipped to the surface 
 | Asset importers        | `registerImporter(ext, fn)`                                                                    | LDtk maps                                     |
 | Debug panels           | `debug.addPanel(name, draw)`                                                                   | Fluid particle stats                          |
 
+Named extension points live in `engine.registries` (`renderers`, `postEffects`, `cameraBehaviours`, `inputDevices`, `mapObjects`, `materials`, `emitters`, `affectors`, `brains`, `scripts`, `importers`). In the table, `registerBrain(name, factory)` is short for `engine.registries.brains.register(name, factory)`. `register` returns a function that removes the entry, and a taken name is an error unless `{ replace: true }` is passed. `engine.registerImporter(ext, fn)` exists as a method, because it also accepts a plain function.
+
+### Plugins
+
+```ts
+export default definePlugin({
+  name: 'demo.minimap',
+  install(engine) {}, // synchronous: register systems, importers, ...
+  async beforeStart(engine) {}, // after the prefabs have loaded; may load files
+  dispose(engine) {}, // last plugin first
+});
+```
+
+Plugins are installed in order with `engine.use`, before `engine.start()`. `sceneEnter` and `sceneExit` arrive with the scene stack (M7).
+
+### Starting the engine
+
+```ts
+const engine = await createEngine(manifest, {
+  query: location.search,
+  plugins: import.meta.glob('./scripts/*.ts'), // code for the names in the manifest's "plugins"
+  files: import.meta.glob('./prefabs/*.json', { query: '?url', import: 'default', eager: true }),
+});
+await engine.start(); // loads prefabs, runs beforeStart hooks
+```
+
+`files` maps manifest paths to the URLs a bundler gave them; other paths are fetched from the `assets` folder.
+
+### Asset loader
+
+`engine.assets.load(path)` fetches a file, runs the importer for its extension (the longest match, so `anim.json` wins over `json`) and caches the result; `get(path)` reads the cache. `loadAll` waits for every file and reports all failures together. `loadOptional` warns once and gives `undefined`, for missing art. `unload` frees the value or cancels the load. An importer can load other files relative to its own through the same cache, and cycles are an error. `assets.events` has `progress`, `loaded`, `failed` and `idle`.
+
 ### The game manifest
 
 The **manifest** (`manifest.json`) is the main way to reconfigure the engine into a different game:
@@ -701,16 +733,18 @@ The **manifest** (`manifest.json`) is the main way to reconfigure the engine int
   "layers": ["bgParallax", "bgTiles", "actors", "projectiles", "particles", "fgTiles", "hud"],
   "collisionLayers": ["world", "player", "enemy", "bullet", "pickup", "trigger"],
   "input": "input.json",
-  "materials": "materials/",
-  "prefabs": "prefabs/",
-  "emitters": "emitters/",
+  "materials": ["materials/jungle.json"],
+  "prefabs": ["prefabs/actors.json", "prefabs/props.json"],
+  "emitters": ["emitters/weather.json"],
   "levels": ["levels/01_jungle_floor.tmj", "levels/02_canopy.tmj"],
   "scenes": { "entry": "title" },
   "plugins": ["junxel/plugins/weather", "./scripts/demo-plugin.ts"]
 }
 ```
 
-The manifest has a JSON Schema (`manifest.schema.json`) for editor autocompletion and load-time validation with clear error messages.
+Prefabs, materials and emitters are lists of files, because a browser cannot list a folder. `assets` (default `assets/`) is the folder paths are relative to, `seed` seeds `engine.rng`, and `settings` holds the game's and its plugins' own values.
+
+The manifest is checked when the engine is created: one error lists everything that is wrong, and unknown keys give a warning. Query overrides reach only `renderer`, `pixelScale`, `tickRate`, `seed`, `debug`, `scenes` and `settings`, so a link cannot redirect where files are loaded from. A JSON Schema (`manifest.schema.json`) for editor autocompletion follows in M13.
 
 ---
 
